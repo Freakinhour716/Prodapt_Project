@@ -30,6 +30,9 @@ public class Device {
     @Column(name = "created_at", nullable = false, updatable = false)
     @Builder.Default
     private LocalDateTime createdAt = LocalDateTime.now();
+    
+    @Column(name = "updated_at")
+    private LocalDateTime updatedAt;
  
     public enum DeviceStatus {
         ACTIVE,

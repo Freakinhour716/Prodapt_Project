@@ -28,7 +28,7 @@ public class DeviceController {
     public DeviceDTO createDevice(@RequestBody DeviceDTO deviceDTO) {
         return service.saveDevice(deviceDTO);
     }
- 
+    
     // Engineers, Admins, Auditors can GET paginated devices
     @PreAuthorize("hasAnyRole('ENGINEER', 'ADMIN', 'AUDITOR')")
     @GetMapping("/page")
@@ -37,5 +37,20 @@ public class DeviceController {
         @RequestParam(defaultValue = "4") int size
     ) {
         return service.getDevicesPaginated(page, size);
+    }
+    
+ // 🔹 Engineers, Admins can UPDATE a device
+    @PreAuthorize("hasAnyRole('ENGINEER', 'ADMIN')")
+    @PutMapping("/{id}")
+    public DeviceDTO updateDevice(@PathVariable String id, @RequestBody DeviceDTO deviceDTO) {
+        return service.updateDevice(id, deviceDTO);
+    }
+
+    // 🔹 Admins only can DELETE a device
+    @PreAuthorize("hasRole('ADMIN')")
+    @DeleteMapping("/{id}")
+    public String deleteDevice(@PathVariable String id) {
+        service.deleteDevice(id);
+        return "✅ Device with ID " + id + " has been deleted successfully.";
     }
 }

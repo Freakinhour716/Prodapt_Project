@@ -10,6 +10,7 @@ import org.springframework.stereotype.Service;
  
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.Collectors;
  
 @Service
@@ -48,6 +49,35 @@ public class DeviceService {
                 .map(this::mapToDTO);
     }
  
+ // 🔹 Update an existing device
+    public DeviceDTO updateDevice(String id, DeviceDTO dto) {
+        Optional<Device> optionalDevice = deviceRepository.findById(id);
+        if (optionalDevice.isEmpty()) {
+            throw new RuntimeException("❌ Device not found with ID: " + id);
+        }
+
+        Device existingDevice = optionalDevice.get();
+
+        existingDevice.setType(dto.getType());
+        existingDevice.setIpAddress(dto.getIpAddress());
+        existingDevice.setLocation(dto.getLocation());
+        existingDevice.setModel(dto.getModel());
+        existingDevice.setStatus(dto.getStatus());
+        existingDevice.setUpdatedAt(LocalDateTime.now());
+
+        Device updatedDevice = deviceRepository.save(existingDevice);
+        return mapToDTO(updatedDevice);
+    }
+
+    // 🔹 Delete a device
+    public void deleteDevice(String id) {
+        if (!deviceRepository.existsById(id)) {
+            throw new RuntimeException("❌ Cannot delete. Device not found with ID: " + id);
+        }
+        deviceRepository.deleteById(id);
+    }
+
+    
     // Convert entity to DTO (we can choose to exclude createdAt from response)
     private DeviceDTO mapToDTO(Device device) {
         return DeviceDTO.builder()

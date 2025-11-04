@@ -13,7 +13,7 @@ import java.util.List;
 public class Vendor {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long vendorId;
+    private Integer vendorId;
 
     @NotBlank
     @Size(max = 100)

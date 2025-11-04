@@ -14,7 +14,7 @@ import java.util.List;
 public class SoftwareVersion {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long swVersionId;
+    private Integer swVersionId;
 
     @NotBlank
     @Size(max = 100)

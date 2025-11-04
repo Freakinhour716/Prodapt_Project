@@ -13,7 +13,7 @@ import java.time.LocalDate;
 public class DeviceSoftwareVersion {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+    private Integer id;
 
     @ManyToOne
     @JoinColumn(name = "device_id")
