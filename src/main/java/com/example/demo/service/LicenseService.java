@@ -1,13 +1,19 @@
 package com.example.demo.service;
 
+import com.example.demo.dto.ExpiringLicenseDTO;
 import com.example.demo.dto.LicenseDTO;
 import com.example.demo.model.License;
+import com.example.demo.model.Vendor;
 import com.example.demo.repository.LicenseRepository;
+import com.example.demo.repository.VendorRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
+import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -17,12 +23,18 @@ public class LicenseService {
     @Autowired
     private LicenseRepository licenseRepository;
 
-    // 🔹 Create or Save a new License
+    @Autowired
+    private VendorRepository vendorRepository;
+
+    // ✅ Create/Save License
     public LicenseDTO saveLicense(LicenseDTO dto) {
+        Vendor vendor = vendorRepository.findById(dto.getVendorId())
+                .orElseThrow(() -> new RuntimeException("Vendor not found"));
+
         License license = License.builder()
                 .licenseKey(dto.getLicenseKey())
                 .softwareName(dto.getSoftwareName())
-                .vendor(dto.getVendor())
+                .vendor(vendor)
                 .validFrom(dto.getValidFrom())
                 .validTo(dto.getValidTo())
                 .licenseType(dto.getLicenseType())
@@ -30,11 +42,10 @@ public class LicenseService {
                 .notes(dto.getNotes())
                 .build();
 
-        license = licenseRepository.save(license);
-        return mapToDTO(license);
+        return mapToDTO(licenseRepository.save(license));
     }
 
-    // 🔹 Get all Licenses
+    // ✅ Get All
     public List<LicenseDTO> getAllLicenses() {
         return licenseRepository.findAll()
                 .stream()
@@ -42,26 +53,29 @@ public class LicenseService {
                 .collect(Collectors.toList());
     }
 
-    // 🔹 Get paginated Licenses
+    // ✅ Get Paginated
     public Page<LicenseDTO> getLicensesPaginated(int page, int size) {
         return licenseRepository.findAll(PageRequest.of(page, size))
                 .map(this::mapToDTO);
     }
 
-    // 🔹 Get License by Key
+    // ✅ Get by Key
     public LicenseDTO getLicenseByKey(String licenseKey) {
         return licenseRepository.findById(licenseKey)
                 .map(this::mapToDTO)
-                .orElseThrow(() -> new RuntimeException("License not found with key: " + licenseKey));
+                .orElseThrow(() -> new RuntimeException("License not found: " + licenseKey));
     }
 
-    // 🔹 Update License
+    // ✅ Update License
     public LicenseDTO updateLicense(String licenseKey, LicenseDTO dto) {
         License existing = licenseRepository.findById(licenseKey)
-                .orElseThrow(() -> new RuntimeException("License not found with key: " + licenseKey));
+                .orElseThrow(() -> new RuntimeException("License not found: " + licenseKey));
+
+        Vendor vendor = vendorRepository.findById(dto.getVendorId())
+                .orElseThrow(() -> new RuntimeException("Vendor not found"));
 
         existing.setSoftwareName(dto.getSoftwareName());
-        existing.setVendor(dto.getVendor());
+        existing.setVendor(vendor);
         existing.setValidFrom(dto.getValidFrom());
         existing.setValidTo(dto.getValidTo());
         existing.setLicenseType(dto.getLicenseType());
@@ -71,20 +85,41 @@ public class LicenseService {
         return mapToDTO(licenseRepository.save(existing));
     }
 
-    // 🔹 Delete License
+    // ✅ Delete License
     public void deleteLicense(String licenseKey) {
         if (!licenseRepository.existsById(licenseKey)) {
-            throw new RuntimeException("License not found with key: " + licenseKey);
+            throw new RuntimeException("License not found: " + licenseKey);
         }
         licenseRepository.deleteById(licenseKey);
     }
+    
+    public List<ExpiringLicenseDTO> getExpiringLicenses(int days) {
+        LocalDate today = LocalDate.now();
+        LocalDate thresholdDate = today.plusDays(days);
 
-    // 🔹 Convert Entity → DTO
+        return licenseRepository.findAll().stream()
+                .filter(license -> license.getValidTo() != null &&
+                        !license.getValidTo().isBefore(today) &&
+                        !license.getValidTo().isAfter(thresholdDate))
+                .map(license -> {
+                    long daysLeft = ChronoUnit.DAYS.between(today, license.getValidTo());
+                    return new ExpiringLicenseDTO(
+                            license.getLicenseKey(),
+                            license.getSoftwareName(),
+                            (int) daysLeft
+                    );
+                })
+                .sorted(Comparator.comparingInt(ExpiringLicenseDTO::getDaysRemaining))
+                .collect(Collectors.toList());
+    }
+
+
+    // ✅ Entity → DTO
     private LicenseDTO mapToDTO(License license) {
         return LicenseDTO.builder()
                 .licenseKey(license.getLicenseKey())
                 .softwareName(license.getSoftwareName())
-                .vendor(license.getVendor())
+                .vendorId(license.getVendor() != null ? license.getVendor().getVendorId() : null)
                 .validFrom(license.getValidFrom())
                 .validTo(license.getValidTo())
                 .licenseType(license.getLicenseType())

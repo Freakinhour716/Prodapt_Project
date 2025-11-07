@@ -12,7 +12,7 @@ import java.time.LocalDate;
 public class LicenseDTO {
     private String licenseKey;
     private String softwareName;
-    private Vendor vendor;
+    private Integer vendorId;
     private LocalDate validFrom;
     private LocalDate validTo;
     private LicenseType licenseType;

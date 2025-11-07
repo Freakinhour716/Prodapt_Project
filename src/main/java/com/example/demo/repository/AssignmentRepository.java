@@ -6,4 +6,6 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public interface AssignmentRepository extends JpaRepository<Assignment, Integer> {
+	
+	//long countByLicenseKey(String licenseKey);
 }

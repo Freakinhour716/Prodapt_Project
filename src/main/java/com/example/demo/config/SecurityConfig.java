@@ -40,6 +40,9 @@ public class SecurityConfig {
             .authorizeHttpRequests(auth -> auth
                     .requestMatchers("/api/auth/**").permitAll() // ✅ Allow login/register
                     .requestMatchers("/api/devices/**").permitAll() 
+                    .requestMatchers("/api/licenses/**").permitAll() 
+                    .requestMatchers("/api/assignments/**").permitAll()
+                    .requestMatchers("/api/chatbot/**").permitAll() 
                     .anyRequest().authenticated()
             )
             .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class);
